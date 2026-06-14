@@ -1,0 +1,32 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: file:/data/marquee.db
+      PLEX_URL: ${PLEX_URL}
+      PLEX_TOKEN: ${PLEX_TOKEN}
+      PLEX_SERVER_NAME: ${PLEX_SERVER_NAME:-My Plex Server}
+      PLEX_LIBRARY_KEYS: ${PLEX_LIBRARY_KEYS:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Marquee}
+      ACCESS_PASSWORD: ${ACCESS_PASSWORD:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      FEED_VISIBILITY: ${FEED_VISIBILITY:-public}
+    volumes:
+      - marquee_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/feed"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  marquee_data:
