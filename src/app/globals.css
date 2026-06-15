@@ -5,7 +5,8 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Strong custom curves (weak CSS built-ins lack punch) */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   }
 
@@ -51,6 +52,10 @@
     text-wrap: balance;
   }
 
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -76,23 +81,29 @@
 
   /* Card stagger reveal on page load */
   .card-stagger {
-    animation: cardReveal 0.5s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    animation: cardReveal 0.5s var(--ease-out) both;
     animation-delay: calc(var(--card-i, 0) * 40ms);
   }
 
-  /* Hero section entrance */
+  /* Section reveal: each category row fades up, staggered */
+  .section-reveal {
+    animation: sectionReveal 0.6s var(--ease-out) both;
+    animation-delay: calc(var(--section-i, 0) * 90ms);
+  }
+
+  /* Hero entrance */
   .hero-enter {
-    animation: heroReveal 0.7s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    animation: heroReveal 0.7s var(--ease-out) both;
   }
 
   .hero-enter-secondary {
-    animation: heroReveal 0.7s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
-    animation-delay: 80ms;
+    animation: heroReveal 0.7s var(--ease-out) both;
+    animation-delay: 90ms;
   }
 
   /* Ken Burns slow zoom for hero image */
   .hero-zoom {
-    animation: heroZoom 12s ease-out both;
+    animation: heroZoom 16s ease-out both;
   }
 
   /* Shimmer for placeholder cards */
@@ -109,36 +120,28 @@
     animation: shimmer 1.8s ease-in-out infinite;
   }
 
-  /* Film grain overlay */
-  .grain::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-    background-size: 200px 200px;
-    pointer-events: none;
-    mix-blend-mode: overlay;
-    opacity: 0.055;
-    border-radius: inherit;
+  /* Horizontal slider: fade the scroll edges so cards bleed out softly */
+  .slider-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent
+    );
   }
 
-  /* Card hover lift - pure CSS, no JS needed */
-  @media (hover: hover) and (pointer: fine) {
-    .card-lift {
-      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-                  box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .card-lift:hover {
-      transform: translateY(-6px) scale(1.02);
-      box-shadow: 0 20px 40px -10px rgba(200, 137, 58, 0.2),
-                  0 8px 16px -8px rgba(0, 0, 0, 0.5);
-    }
-
-    .card-lift:active {
-      transform: translateY(-2px) scale(0.98);
-      transition-duration: 80ms;
-    }
+  /* Tinted glow on hover (subtle, not neon) */
+  .glow-amber {
+    box-shadow: 0 22px 48px -18px rgba(200, 137, 58, 0.45),
+      0 8px 20px -12px rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -153,10 +156,21 @@
   }
 }
 
+@keyframes sectionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes heroReveal {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -166,7 +180,7 @@
 
 @keyframes heroZoom {
   from {
-    transform: scale(1.06);
+    transform: scale(1.07);
   }
   to {
     transform: scale(1);
