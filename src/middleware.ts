@@ -6,6 +6,8 @@ const BYPASS_PREFIXES = [
   '/login',
   '/api/auth/login',
   '/api/auth/logout',
+  '/api/admin',
+  '/api/webhooks',
   '/setup',
   '/_next',
   '/favicon.ico',

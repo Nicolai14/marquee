@@ -84,7 +84,7 @@ export function mapPlexTypeToMediaType(plexType: string, libraryType?: string): 
 
 export function plexMetadataToMediaItem(
   meta: PlexMetadata,
-  libraryName: string | undefined,
+  library: { key?: string; title?: string } | undefined,
   appUrl: string
 ): Omit<MediaItem, 'id' | 'createdAt'> {
   const type = mapPlexTypeToMediaType(meta.type)
@@ -104,8 +104,8 @@ export function plexMetadataToMediaItem(
       : null,
     genres,
     addedAt: new Date(meta.addedAt * 1000).toISOString(),
-    libraryKey: meta.librarySectionID ?? null,
-    libraryName: meta.librarySectionTitle ?? libraryName ?? null,
+    libraryKey: meta.librarySectionID ?? library?.key ?? null,
+    libraryName: meta.librarySectionTitle ?? library?.title ?? null,
     parentTitle: meta.parentTitle ?? null,
     grandparentTitle: meta.grandparentTitle ?? null,
     seasonCount: meta.childCount ?? null,

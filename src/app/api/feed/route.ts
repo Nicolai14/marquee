@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { getConfig } from '@/lib/config'
 import { DEMO_ITEMS } from '@/lib/demo-data'
 import type { MediaItem, MediaType, FeedResponse } from '@/types/feed'
+import { matchesCategory } from '@/lib/categories'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
     if (config.demoMode) {
       let items = deduplicateItems(DEMO_ITEMS)
       if (type && type !== 'all') {
-        items = items.filter((i) => i.type === type)
+        items = items.filter((i) => matchesCategory(i, type))
       }
       const paginated = items.slice(skip, skip + pageSize)
       const response: FeedResponse = {
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
     let deduped = deduplicateItems(allItems)
 
     if (type && type !== 'all') {
-      deduped = deduped.filter((i) => i.type === type)
+      deduped = deduped.filter((i) => matchesCategory(i, type))
     }
 
     const total = deduped.length

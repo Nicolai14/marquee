@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import { getConfig } from '@/lib/config'
 import { DEMO_ITEMS } from '@/lib/demo-data'
 import type { MediaItem, MediaType } from '@/types/feed'
+import { categorize, matchesCategory } from '@/lib/categories'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { HeroSection } from '@/components/feed/HeroSection'
@@ -103,16 +104,7 @@ async function getItems(type?: string): Promise<MediaItem[]> {
   if (config.demoMode) {
     const items = deduplicateItems(DEMO_ITEMS)
     if (type && type !== 'all') {
-      if (type === 'anime') {
-        return items.filter((i) => i.libraryName?.toLowerCase().includes('anime'))
-      } else if (type === 'documentary') {
-        return items.filter(
-          (i) =>
-            i.libraryName?.toLowerCase().includes('doc') ||
-            i.libraryName?.toLowerCase().includes('documentary')
-        )
-      }
-      return items.filter((i) => i.type === type)
+      return items.filter((i) => matchesCategory(i, type))
     }
     return items
   }
@@ -127,86 +119,38 @@ async function getItems(type?: string): Promise<MediaItem[]> {
   const deduped = deduplicateItems(all)
 
   if (type && type !== 'all') {
-    if (type === 'anime') {
-      return deduped.filter((i) => i.libraryName?.toLowerCase().includes('anime'))
-    } else if (type === 'documentary') {
-      return deduped.filter(
-        (i) =>
-          i.libraryName?.toLowerCase().includes('doc') ||
-          i.libraryName?.toLowerCase().includes('documentary')
-      )
-    }
-    return deduped.filter((i) => i.type === type)
+    return deduped.filter((i) => matchesCategory(i, type))
   }
 
   return deduped.slice(0, 80)
 }
 
-async function getCounts(): Promise<Partial<Record<MediaType | 'all', number>>> {
+type CategoryCounts = { all: number; movie: number; series: number; anime: number }
+
+function countByCategory(items: MediaItem[]): CategoryCounts {
+  const counts: CategoryCounts = { all: items.length, movie: 0, series: 0, anime: 0 }
+  for (const item of items) {
+    const cat = categorize(item)
+    if (cat) counts[cat]++
+  }
+  return counts
+}
+
+async function getCounts(): Promise<CategoryCounts> {
   const config = getConfig()
 
   if (config.demoMode) {
-    const items = deduplicateItems(DEMO_ITEMS)
-    return {
-      all: items.length,
-      movie: items.filter((i) => i.type === 'movie').length,
-      show: items.filter((i) => i.type === 'show').length,
-    }
+    return countByCategory(deduplicateItems(DEMO_ITEMS))
   }
 
   const rows = await prisma.mediaItem.findMany({
     where: { visibility: 'public' },
     orderBy: { addedAt: 'desc' },
     take: 500,
-    select: {
-      id: true,
-      type: true,
-      title: true,
-      grandparentTitle: true,
-      parentTitle: true,
-      libraryName: true,
-    },
   })
 
-  const minimal = rows.map((r) => ({
-    id: r.id,
-    type: r.type as MediaType,
-    title: r.title,
-    grandparentTitle: r.grandparentTitle,
-    parentTitle: r.parentTitle,
-    libraryName: r.libraryName,
-  }))
-
-  const seen = new Set<string>()
-  let movies = 0
-  let shows = 0
-
-  for (const item of minimal) {
-    let key: string
-    let resolvedType = item.type
-
-    if (item.type === 'episode' && item.grandparentTitle) {
-      key = `show:${item.grandparentTitle.toLowerCase().trim()}`
-      resolvedType = 'show'
-    } else if (item.type === 'season' && item.parentTitle) {
-      key = `show:${item.parentTitle.toLowerCase().trim()}`
-      resolvedType = 'show'
-    } else if (item.type === 'show') {
-      key = `show:${item.title.toLowerCase().trim()}`
-    } else if (item.type === 'movie') {
-      key = `movie:${item.title.toLowerCase().trim()}`
-    } else {
-      key = `${item.type}:${item.id}`
-    }
-
-    if (!seen.has(key)) {
-      seen.add(key)
-      if (resolvedType === 'movie') movies++
-      if (resolvedType === 'show') shows++
-    }
-  }
-
-  return { all: movies + shows, movie: movies, show: shows }
+  const deduped = deduplicateItems(rows.map(dbItemToMediaItem))
+  return countByCategory(deduped)
 }
 
 interface PageProps {

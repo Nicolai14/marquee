@@ -44,7 +44,7 @@ describe('plexMetadataToMediaItem', () => {
   }
 
   it('maps basic metadata', () => {
-    const item = plexMetadataToMediaItem(baseMeta, 'Movies', 'http://localhost:3000')
+    const item = plexMetadataToMediaItem(baseMeta, { title: 'Movies' }, 'http://localhost:3000')
 
     expect(item.plexKey).toBe('12345')
     expect(item.title).toBe('Inception')
@@ -56,17 +56,17 @@ describe('plexMetadataToMediaItem', () => {
   })
 
   it('extracts genres', () => {
-    const item = plexMetadataToMediaItem(baseMeta, 'Movies', 'http://localhost:3000')
+    const item = plexMetadataToMediaItem(baseMeta, { title: 'Movies' }, 'http://localhost:3000')
     expect(item.genres).toEqual(['Science Fiction', 'Thriller'])
   })
 
   it('converts addedAt timestamp to ISO string', () => {
-    const item = plexMetadataToMediaItem(baseMeta, 'Movies', 'http://localhost:3000')
+    const item = plexMetadataToMediaItem(baseMeta, { title: 'Movies' }, 'http://localhost:3000')
     expect(item.addedAt).toBe(new Date(1700000000 * 1000).toISOString())
   })
 
   it('creates poster proxy URL', () => {
-    const item = plexMetadataToMediaItem(baseMeta, 'Movies', 'http://localhost:3000')
+    const item = plexMetadataToMediaItem(baseMeta, { title: 'Movies' }, 'http://localhost:3000')
     expect(item.poster).toContain('/api/plex/image?path=')
     expect(item.poster).toContain(encodeURIComponent('/library/metadata/12345/thumb/1'))
   })

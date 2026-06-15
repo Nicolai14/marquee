@@ -27,19 +27,20 @@ export async function POST(request: NextRequest) {
   let errors: string[] = []
 
   try {
-    const libraryKeys = config.plex.libraryKeys.length > 0
-      ? config.plex.libraryKeys
-      : (await client.getLibraries()).map((l) => l.key)
+    const allLibraries = await client.getLibraries()
+    const libraries = config.plex.libraryKeys.length > 0
+      ? allLibraries.filter((l) => config.plex.libraryKeys.includes(l.key))
+      : allLibraries
 
-    for (const libraryKey of libraryKeys) {
+    for (const library of libraries) {
       try {
-        const items = await client.getRecentlyAdded(libraryKey, 100)
+        const items = await client.getRecentlyAdded(library.key, 100)
 
         for (const meta of items) {
           try {
             const itemData = plexMetadataToMediaItem(
               meta,
-              undefined,
+              { key: library.key, title: library.title },
               config.app.url
             )
 
@@ -56,13 +57,21 @@ export async function POST(request: NextRequest) {
                 },
               })
               itemsAdded++
+            } else {
+              await prisma.mediaItem.update({
+                where: { plexKey: meta.ratingKey },
+                data: {
+                  libraryKey: itemData.libraryKey,
+                  libraryName: itemData.libraryName,
+                },
+              })
             }
           } catch (err) {
             errors.push(`Item ${meta.ratingKey}: ${err instanceof Error ? err.message : String(err)}`)
           }
         }
       } catch (err) {
-        errors.push(`Library ${libraryKey}: ${err instanceof Error ? err.message : String(err)}`)
+        errors.push(`Library ${library.key}: ${err instanceof Error ? err.message : String(err)}`)
       }
     }
 

@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   try {
     const itemData = plexMetadataToMediaItem(
       meta,
-      payload.Server?.title,
+      undefined,
       config.app.url
     )
 
@@ -71,6 +71,8 @@ export async function POST(request: NextRequest) {
         seasonCount: itemData.seasonCount,
         episodeCount: itemData.episodeCount,
         rating: itemData.rating,
+        libraryKey: itemData.libraryKey,
+        libraryName: itemData.libraryName,
       },
     })
 

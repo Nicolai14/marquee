@@ -3,28 +3,27 @@
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { clsx } from 'clsx'
 import { motion, useReducedMotion } from 'motion/react'
-import type { MediaType } from '@/types/feed'
+import type { Category } from '@/lib/categories'
 
-const FILTERS: Array<{ label: string; value: MediaType | 'all' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'Movies', value: 'movie' },
-  { label: 'TV Shows', value: 'show' },
+const FILTERS: Array<{ label: string; value: Category | 'all' }> = [
+  { label: 'Alle', value: 'all' },
+  { label: 'Filme', value: 'movie' },
+  { label: 'Serien', value: 'series' },
   { label: 'Anime', value: 'anime' },
-  { label: 'Docs', value: 'documentary' },
 ]
 
 interface FilterBarProps {
-  counts?: Partial<Record<MediaType | 'all', number>>
+  counts?: Partial<Record<Category | 'all', number>>
 }
 
 export function FilterBar({ counts }: FilterBarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const current = (searchParams.get('type') ?? 'all') as MediaType | 'all'
+  const current = (searchParams.get('type') ?? 'all') as Category | 'all'
   const reduce = useReducedMotion()
 
-  function handleFilter(value: MediaType | 'all') {
+  function handleFilter(value: Category | 'all') {
     const params = new URLSearchParams(searchParams.toString())
     if (value === 'all') {
       params.delete('type')
