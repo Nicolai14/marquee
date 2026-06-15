@@ -46,6 +46,30 @@ export class PlexClient {
     return data.MediaContainer.Metadata ?? []
   }
 
+  // Fetch every top-level item in a library (shows for TV libraries, movies for
+  // movie libraries), paging through the full result set.
+  async getAllInLibrary(libraryKey: string, pageSize = 200): Promise<PlexMetadata[]> {
+    const all: PlexMetadata[] = []
+    let start = 0
+
+    for (;;) {
+      const data = await this.fetch<{
+        MediaContainer: { totalSize?: number; size?: number; Metadata?: PlexMetadata[] }
+      }>(
+        `/library/sections/${libraryKey}/all?X-Plex-Container-Start=${start}&X-Plex-Container-Size=${pageSize}`
+      )
+
+      const batch = data.MediaContainer.Metadata ?? []
+      all.push(...batch)
+
+      const total = data.MediaContainer.totalSize ?? all.length
+      start += batch.length
+      if (batch.length === 0 || start >= total) break
+    }
+
+    return all
+  }
+
   async getAllRecentlyAdded(limit = 50): Promise<PlexMetadata[]> {
     const data = await this.fetch<{
       MediaContainer: { Metadata: PlexMetadata[] }

@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     for (const library of libraries) {
       try {
-        const items = await client.getRecentlyAdded(library.key, 100)
+        const items = await client.getAllInLibrary(library.key)
 
         for (const meta of items) {
           try {

@@ -135,18 +135,38 @@ async function getAllItems(): Promise<MediaItem[]> {
   const rows = await prisma.mediaItem.findMany({
     where: { visibility: 'public' },
     orderBy: { addedAt: 'desc' },
-    take: 400,
+    take: 5000,
   })
 
   return deduplicateItems(rows.map(dbItemToMediaItem))
 }
 
+function MediaGrid({ items }: { items: MediaItem[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {items.map((item, i) => {
+        const e = enrich(item)
+        return (
+          <div
+            key={item.id}
+            className="card-stagger"
+            style={{ '--card-i': i % 10 } as React.CSSProperties}
+          >
+            <MediaCard item={e.item} addedLabel={e.addedLabel} isNew={e.isNew} priority={i < 5} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 interface PageProps {
-  searchParams: { type?: string }
+  searchParams: { type?: string; q?: string }
 }
 
 export default async function FeedPage({ searchParams }: PageProps) {
   const type = searchParams.type
+  const query = searchParams.q?.trim() ?? ''
   const allItems = await getAllItems()
   const counts = countByCategory(allItems)
 
@@ -154,6 +174,31 @@ export default async function FeedPage({ searchParams }: PageProps) {
     return (
       <Shell itemCount={0}>
         <EmptyState />
+      </Shell>
+    )
+  }
+
+  // Search view: matches across every title
+  if (query) {
+    const needle = query.toLowerCase()
+    const results = allItems.filter((i) => i.title.toLowerCase().includes(needle))
+
+    return (
+      <Shell itemCount={counts.all}>
+        <div className="mb-6 flex items-baseline gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Suche</h1>
+          <span className="text-sm text-ink-muted">
+            {results.length} {results.length === 1 ? 'Treffer' : 'Treffer'} für „{query}"
+          </span>
+        </div>
+
+        {results.length > 0 ? (
+          <MediaGrid items={results} />
+        ) : (
+          <p className="py-16 text-center text-sm text-ink-muted">
+            Keine Titel gefunden für „{query}".
+          </p>
+        )}
       </Shell>
     )
   }
@@ -176,20 +221,7 @@ export default async function FeedPage({ searchParams }: PageProps) {
         </div>
 
         {filtered.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {filtered.map((item, i) => {
-              const e = enrich(item)
-              return (
-                <div
-                  key={item.id}
-                  className="card-stagger"
-                  style={{ '--card-i': i % 10 } as React.CSSProperties}
-                >
-                  <MediaCard item={e.item} addedLabel={e.addedLabel} isNew={e.isNew} priority={i < 5} />
-                </div>
-              )
-            })}
-          </div>
+          <MediaGrid items={filtered} />
         ) : (
           <p className="py-16 text-center text-sm text-ink-muted">
             Keine Titel in dieser Kategorie.
