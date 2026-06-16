@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   const config = getConfig()
 
   const webhookSecret = request.nextUrl.searchParams.get('secret')
-  if (config.webhookSecret && webhookSecret !== config.webhookSecret) {
+  if (!config.webhookSecret || webhookSecret !== config.webhookSecret) {
     return new NextResponse(null, { status: 401 })
   }
 
